@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script src="/theme-init.js"></script>
+  <meta name="theme-color" content="#15803d">
+  <meta name="description" content="نظام حديث وآمن لإدارة التموين الغذائي، ضبط الصادر والوارد، تنبيهات المخزون والتقارير.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>تسجيل الدخول | إدارة التموين الغذائي</title>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">تخطي إلى المحتوى الرئيسي</a>
+
+  <!-- ============ شاشة تسجيل الدخول ============ -->
+  <section id="auth-view" class="auth-screen" aria-labelledby="auth-heading">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+            <path d="M7 13h18l-2.2 12.6A2.5 2.5 0 0 1 20.34 27.7h-8.68a2.5 2.5 0 0 1-2.46-2.1L7 13Z" fill="currentColor" opacity="0.22"/>
+            <path d="M7 13h18l-2.2 12.6A2.5 2.5 0 0 1 20.34 27.7h-8.68a2.5 2.5 0 0 1-2.46-2.1L7 13Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12 13v-2.5a4 4 0 0 1 8 0V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M13 20l2.2 2.2L19.5 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 id="auth-heading">إدارة التموين الغذائي</h1>
+        <p class="auth-subtitle">نظام آمن وسريع لضبط الوارد والصادر ومراقبة المخزون</p>
+      </div>
+
+      <div id="setup-notice" class="banner banner-info hidden" role="status">
+        <strong>وضع المعاينة المحلية:</strong> لم يتم ضبط متغيرات Supabase بعد (`VITE_SUPABASE_URL` و `VITE_SUPABASE_ANON_KEY`). يمكنك تجربة النظام محلياً أو ربطه بـ Supabase مجاناً.
+      </div>
+
+      <div id="auth-error" class="banner banner-danger hidden" role="alert"></div>
+
+      <form id="login-form" class="stack" novalidate aria-labelledby="auth-heading">
+        <div class="field">
+          <label for="login-email">البريد الإلكتروني <span aria-hidden="true">*</span></label>
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            autocomplete="username"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="none"
+            enterkeyhint="next"
+            required
+            placeholder="name@example.com"
+            data-error="login-email-err"
+          >
+          <div id="login-email-err" class="error-msg">
+            <span role="img" aria-label="خطأ">⚠️</span> يرجى إدخال بريد إلكتروني صالح.
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="login-password">كلمة المرور <span aria-hidden="true">*</span></label>
+            <button type="button" id="forgot-password-btn" class="link-btn">نسيت كلمة المرور؟</button>
+          </div>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="login-password"
+              name="password"
+              autocomplete="current-password"
+              minlength="6"
+              enterkeyhint="done"
+              required
+              placeholder="••••••••"
+              data-error="login-password-err"
+            >
+            <button
+              type="button"
+              class="icon-toggle"
+              data-toggle-password="login-password"
+              aria-pressed="false"
+              aria-label="إظهار كلمة المرور"
+            >
+              <span class="eye-open" aria-hidden="true">👁️</span>
+              <span class="eye-closed hidden" aria-hidden="true">🙈</span>
+            </button>
+          </div>
+          <div id="login-password-err" class="error-msg">
+            <span role="img" aria-label="خطأ">⚠️</span> أدخل كلمة المرور (6 أحرف على الأقل).
+          </div>
+        </div>
+
+        <button type="submit" id="login-submit" class="btn btn-primary btn-lg">تسجيل الدخول</button>
+      </form>
+
+      <div id="demo-login-box" class="demo-box hidden">
+        <p class="muted-sm">جرّب التطبيق مباشرةً بدون إعداد قاعدة بيانات:</p>
+        <div class="btn-row">
+          <button type="button" id="demo-admin-btn" class="btn btn-soft">دخول تجريبي (مدير)</button>
+          <button type="button" id="demo-assistant-btn" class="btn btn-outline">دخول تجريبي (مساعد)</button>
+        </div>
+      </div>
+
+      <p class="auth-footnote">
+        محمي بالمصادقة وصلاحيات قاعدة البيانات (RLS) • يعمل مجاناً على Netlify و Supabase
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ شاشة انتظار التحميل ============ -->
+  <div id="boot-loader" class="boot-loader" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <span>جارٍ تحميل النظام...</span>
+  </div>
+
+  <!-- ============ واجهة التطبيق الرئيسية ============ -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- الشريط الجانبي لسطح المكتب -->
+    <aside class="sidebar" aria-label="القائمة الجانبية">
+      <div class="sidebar-brand">
+        <div class="brand-mark sm" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <path d="M7 13h18l-2.2 12.6A2.5 2.5 0 0 1 20.34 27.7h-8.68a2.5 2.5 0 0 1-2.46-2.1L7 13Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M12 13v-2.5a4 4 0 0 1 8 0V13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M13 20l2.2 2.2L19.5 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="sidebar-title">التموين الغذائي</div>
+          <div id="sidebar-mode-badge" class="sidebar-sub">سحابي • Supabase</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="التنقل الرئيسي">
+        <button type="button" class="nav-link active" data-nav="home" aria-current="page">
+          <span class="nav-ico" aria-hidden="true">🏠</span><span>لوحة التحكم</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="items">
+          <span class="nav-ico" aria-hidden="true">📦</span><span>إدارة المواد</span>
+        </button>
+        <button type="button" class="nav-link admin-only" data-nav="in">
+          <span class="nav-ico" aria-hidden="true">📥</span><span>تسجيل الوارد</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="out">
+          <span class="nav-ico" aria-hidden="true">📤</span><span>تسجيل الصادر</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="reports">
+          <span class="nav-ico" aria-hidden="true">📊</span><span>التقارير</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="admin">
+          <span class="nav-ico" aria-hidden="true">⚙️</span><span>الإعدادات والإدارة</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="avatar" id="sidebar-avatar" aria-hidden="true">م</div>
+          <div class="user-card-meta">
+            <div id="sidebar-user-name" class="user-card-name">مستخدم</div>
+            <div id="sidebar-user-role" class="user-card-role">مدير</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm signout-trigger">تسجيل الخروج</button>
+      </div>
+    </aside>
+
+    <!-- العمود الرئيسي -->
+    <div class="app-body">
+      <header class="topbar no-print">
+        <div class="topbar-start">
+          <h1 id="page-heading" class="page-heading" tabindex="-1">لوحة التحكم</h1>
+          <span id="demo-pill" class="pill pill-warn hidden">وضع تجريبي محلي</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="refresh-btn" class="icon-btn" aria-label="تحديث البيانات">
+            <span aria-hidden="true">🔄</span>
+          </button>
+          <span id="topbar-user-pill" class="user-pill">👤 مدير</span>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <!-- ========== 1. لوحة التحكم ========== -->
+        <section id="view-home" class="view" aria-label="لوحة التحكم">
+          <div class="quick-actions no-print">
+            <button type="button" class="btn btn-primary admin-only" data-quick-nav="in">📥 تسجيل وارد</button>
+            <button type="button" class="btn btn-soft" data-quick-nav="out">📤 تسجيل صادر</button>
+            <button type="button" class="btn btn-outline admin-only" id="quick-add-item-btn">➕ مادة جديدة</button>
+            <button type="button" class="btn btn-outline" data-quick-nav="reports">📊 تقرير شهري</button>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-label">إجمالي المواد النشطة</div>
+              <div class="kpi-value" id="kpi-items">0</div>
+              <div class="kpi-sub" id="kpi-items-sub">0 مادة متوفرة</div>
+            </article>
+            <article class="kpi-card" id="kpi-low-card">
+              <div class="kpi-label">تنبيهات المخزون</div>
+              <div class="kpi-value" id="kpi-low">0</div>
+              <div class="kpi-sub" id="kpi-low-sub">كل المواد بمستوى آمن</div>
+            </article>
+            <article class="kpi-card kpi-in">
+              <div class="kpi-label">وارد هذا الشهر</div>
+              <div class="kpi-value" id="kpi-in">0</div>
+              <div class="kpi-sub" id="kpi-in-count">0 حركة وارد</div>
+            </article>
+            <article class="kpi-card kpi-out">
+              <div class="kpi-label">صادر هذا الشهر</div>
+              <div class="kpi-value" id="kpi-out">0</div>
+              <div class="kpi-sub" id="kpi-out-count">0 حركة صادر</div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="card">
+              <div class="card-head">
+                <h2>⚠️ تنبيهات المخزون المنخفض والنافد</h2>
+                <button type="button" class="link-btn" data-quick-nav="items">عرض الكل</button>
+              </div>
+              <div id="home-low-list" class="item-list"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h2>📋 آخر الحركات المسجلة</h2>
+                <button type="button" class="link-btn" data-quick-nav="reports">التقرير الكامل</button>
+              </div>
+              <div id="home-recent-list" class="item-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ========== 2. إدارة المواد ========== -->
+        <section id="view-items" class="view hidden" aria-label="إدارة المواد">
+          <div class="toolbar">
+            <search class="search-box">
+              <label for="items-search" class="visually-hidden">بحث في المواد</label>
+              <input
+                type="search"
+                id="items-search"
+                name="q"
+                placeholder="ابحث باسم المادة أو الفئة أو الملاحظة..."
+                autocomplete="off"
+                enterkeyhint="search"
+              >
+            </search>
+            <button type="button" id="add-item-btn" class="btn btn-primary admin-only">➕ إضافة مادة</button>
+          </div>
+
+          <div class="filter-bar" aria-label="تصفية المواد">
+            <div class="chip-group" id="items-status-chips" role="group" aria-label="حالة المخزون">
+              <button type="button" class="chip active" data-status="all" aria-pressed="true">الكل</button>
+              <button type="button" class="chip" data-status="low" aria-pressed="false">منخفض</button>
+              <button type="button" class="chip" data-status="out" aria-pressed="false">نافد</button>
+              <button type="button" class="chip" data-status="ok" aria-pressed="false">متوفر</button>
+            </div>
+            <div class="filter-select-wrap">
+              <label for="items-category-filter" class="visually-hidden">تصفية حسب الفئة</label>
+              <select id="items-category-filter">
+                <option value="">كل الفئات</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="items-empty-seed" class="card hidden">
+            <div class="empty-state">
+              <div class="empty-ico" aria-hidden="true">🥗</div>
+              <p>قائمة المواد فارغة حالياً.</p>
+              <div class="btn-row center">
+                <button type="button" id="seed-items-btn" class="btn btn-soft admin-only">إضافة 6 مواد غذائية أساسية</button>
+                <button type="button" id="empty-add-item-btn" class="btn btn-primary admin-only">إضافة مادة يدوياً</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="items-list" class="items-grid"></div>
+        </section>
+
+        <!-- ========== 3. تسجيل الوارد (للمدير فقط) ========== -->
+        <section id="view-in" class="view hidden" aria-label="تسجيل الوارد">
+          <div class="split-layout">
+            <section class="card">
+              <h2 id="in-form-title">📥 تسجيل وارد جديد</h2>
+              <form id="in-form" class="stack" novalidate aria-labelledby="in-form-title">
+                <div class="field">
+                  <label for="in-item">المادة <span aria-hidden="true">*</span></label>
+                  <select id="in-item" name="item_id" required data-error="in-item-err"></select>
+                  <div id="in-item-err" class="error-msg">
+                    <span role="img" aria-label="خطأ">⚠️</span> يرجى اختيار المادة.
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="in-qty">الكمية الواردة <span aria-hidden="true">*</span></label>
+                    <input
+                      type="number"
+                      id="in-qty"
+                      name="qty"
+                      min="0.01"
+                      step="0.01"
+                      inputmode="decimal"
+                      required
+                      placeholder="0.00"
+                      data-error="in-qty-err"
+                    >
+                    <div id="in-qty-err" class="error-msg">
+                      <span role="img" aria-label="خطأ">⚠️</span> أدخل كمية موجبة أكبر من صفر.
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="in-unit-preview">الرصيد الحالي</label>
+                    <input type="text" id="in-unit-preview" readonly tabindex="-1" value="—">
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="in-party">المورد / المصدر</label>
+                    <input type="text" id="in-party" name="party" list="suppliers-datalist" maxlength="120" placeholder="مثال: وزارة التموين">
+                    <datalist id="suppliers-datalist"></datalist>
+                  </div>
+                  <div class="field">
+                    <label for="in-ref">رقم الفاتورة / السند</label>
+                    <input type="text" id="in-ref" name="reference_no" maxlength="60" placeholder="اختياري">
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="in-date">تاريخ ووقت الحركة</label>
+                  <input type="datetime-local" id="in-date" name="occurred_at">
+                </div>
+
+                <div class="field">
+                  <label for="in-note">ملاحظات</label>
+                  <input type="text" id="in-note" name="note" maxlength="500" placeholder="تفاصيل إضافية (اختياري)">
+                </div>
+
+                <button type="submit" id="in-submit" class="btn btn-primary btn-lg">💾 حفظ حركة الوارد</button>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h2>📜 سجل الوارد</h2>
+                <search class="inline-search">
+                  <label for="in-history-search" class="visually-hidden">بحث في سجل الوارد</label>
+                  <input type="search" id="in-history-search" placeholder="تصفية السجل..." autocomplete="off">
+                </search>
+              </div>
+              <div id="in-history-list" class="item-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ========== 4. تسجيل الصادر ========== -->
+        <section id="view-out" class="view hidden" aria-label="تسجيل الصادر">
+          <div class="split-layout">
+            <section class="card">
+              <h2 id="out-form-title">📤 تسجيل صادر جديد</h2>
+              <form id="out-form" class="stack" novalidate aria-labelledby="out-form-title">
+                <div class="field">
+                  <label for="out-item">المادة <span aria-hidden="true">*</span></label>
+                  <select id="out-item" name="item_id" required data-error="out-item-err"></select>
+                  <div id="out-item-err" class="error-msg">
+                    <span role="img" aria-label="خطأ">⚠️</span> يرجى اختيار المادة.
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="out-qty">الكمية الصادرة <span aria-hidden="true">*</span></label>
+                    <input
+                      type="number"
+                      id="out-qty"
+                      name="qty"
+                      min="0.01"
+                      step="0.01"
+                      inputmode="decimal"
+                      required
+                      placeholder="0.00"
+                      data-error="out-qty-err"
+                    >
+                    <div id="out-qty-err" class="error-msg">
+                      <span role="img" aria-label="خطأ">⚠️</span> أدخل كمية صحيحة لا تتجاوز المتوفر.
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="out-avail-preview">المتوفر حالياً</label>
+                    <input type="text" id="out-avail-preview" readonly tabindex="-1" value="—">
+                  </div>
+                </div>
+
+                <div id="out-after-hint" class="stock-preview hidden" aria-live="polite"></div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="out-party">الجهة المستفيدة <span aria-hidden="true">*</span></label>
+                    <input
+                      type="text"
+                      id="out-party"
+                      name="party"
+                      list="destinations-datalist"
+                      maxlength="120"
+                      required
+                      placeholder="مثال: المطبخ المركزي"
+                      data-error="out-party-err"
+                    >
+                    <datalist id="destinations-datalist"></datalist>
+                    <div id="out-party-err" class="error-msg">
+                      <span role="img" aria-label="خطأ">⚠️</span> يرجى تحديد الجهة المستفيدة.
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="out-ref">رقم إذن الصرف</label>
+                    <input type="text" id="out-ref" name="reference_no" maxlength="60" placeholder="اختياري">
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="out-date">تاريخ ووقت الصرف</label>
+                  <input type="datetime-local" id="out-date" name="occurred_at">
+                </div>
+
+                <div class="field">
+                  <label for="out-note">ملاحظات</label>
+                  <input type="text" id="out-note" name="note" maxlength="500" placeholder="تفاصيل إضافية (اختياري)">
+                </div>
+
+                <button type="submit" id="out-submit" class="btn btn-primary btn-lg">💾 حفظ حركة الصادر</button>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h2>📜 سجل الصادر</h2>
+                <search class="inline-search">
+                  <label for="out-history-search" class="visually-hidden">بحث في سجل الصادر</label>
+                  <input type="search" id="out-history-search" placeholder="تصفية السجل..." autocomplete="off">
+                </search>
+              </div>
+              <div id="out-history-list" class="item-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ========== 5. التقارير ========== -->
+        <section id="view-reports" class="view hidden" aria-label="التقارير">
+          <section class="card no-print">
+            <h2 id="report-form-title">📊 إعداد تقرير حركة المخزون</h2>
+            <div class="chip-group presets-row" role="group" aria-label="فترات جاهزة">
+              <button type="button" class="chip" data-preset="this-month">هذا الشهر</button>
+              <button type="button" class="chip" data-preset="last-month">الشهر الماضي</button>
+              <button type="button" class="chip" data-preset="last-3-months">آخر 3 أشهر</button>
+              <button type="button" class="chip" data-preset="this-year">هذه السنة</button>
+            </div>
+
+            <form id="report-form" class="stack" aria-labelledby="report-form-title">
+              <div class="form-row-3">
+                <div class="field">
+                  <label for="rep-from">من تاريخ</label>
+                  <input type="date" id="rep-from" name="from" required>
+                </div>
+                <div class="field">
+                  <label for="rep-to">إلى تاريخ</label>
+                  <input type="date" id="rep-to" name="to" required>
+                </div>
+                <div class="field">
+                  <label for="rep-category">الفئة</label>
+                  <select id="rep-category" name="category">
+                    <option value="">كل الفئات</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="btn-row wrap">
+                <button type="submit" id="rep-generate-btn" class="btn btn-primary">📊 توليد التقرير</button>
+                <button type="button" id="export-pdf-btn" class="btn btn-soft">📄 طباعة / PDF</button>
+                <button type="button" id="export-csv-btn" class="btn btn-soft">📗 Excel (CSV)</button>
+                <button type="button" id="export-word-btn" class="btn btn-outline">📝 Word</button>
+                <button type="button" id="export-img-btn" class="btn btn-outline">🖼️ صورة PNG</button>
+              </div>
+            </form>
+          </section>
+
+          <div id="report-output"></div>
+        </section>
+
+        <!-- ========== 6. الإعدادات والإدارة ========== -->
+        <section id="view-admin" class="view hidden" aria-label="الإعدادات والإدارة">
+          <div class="settings-grid">
+            <!-- المظهر -->
+            <section class="card">
+              <h2>🎨 مظهر التطبيق</h2>
+              <p class="muted-sm">يتبع التطبيق تفضيل جهازك تلقائياً، ويمكنك اختيار مظهر ثابت هنا.</p>
+              <fieldset class="theme-fieldset">
+                <legend class="visually-hidden">اختيار السمة</legend>
+                <label class="radio-card">
+                  <input type="radio" name="theme-mode" value="system">
+                  <span id="theme-system-label">تلقائي (النظام)</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="theme-mode" value="light">
+                  <span>☀️ فاتح</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="theme-mode" value="dark">
+                  <span>🌙 داكن</span>
+                </label>
+              </fieldset>
+            </section>
+
+            <!-- أمان الحساب -->
+            <section class="card">
+              <h2 id="account-form-title">🔐 حسابي والأمان</h2>
+              <form id="profile-name-form" class="stack-sm" aria-labelledby="account-form-title">
+                <div class="field">
+                  <label for="profile-fullname">الاسم الظاهر في السجلات</label>
+                  <div class="inline-form-row">
+                    <input type="text" id="profile-fullname" name="full_name" autocomplete="name" maxlength="80" required>
+                    <button type="submit" class="btn btn-soft">حفظ الاسم</button>
+                  </div>
+                </div>
+              </form>
+
+              <hr class="divider">
+
+              <form id="change-password-form" class="stack-sm" novalidate>
+                <div class="field">
+                  <label for="new-password">تغيير كلمة المرور</label>
+                  <span id="pw-hint" class="hint">8 أحرف على الأقل مع رقم وحرف لزيادة الأمان.</span>
+                  <div class="password-wrap">
+                    <input
+                      type="password"
+                      id="new-password"
+                      name="new_password"
+                      autocomplete="new-password"
+                      minlength="8"
+                      required
+                      aria-describedby="pw-hint"
+                      data-error="new-password-err"
+                      placeholder="كلمة المرور الجديدة"
+                    >
+                    <button
+                      type="button"
+                      class="icon-toggle"
+                      data-toggle-password="new-password"
+                      aria-pressed="false"
+                      aria-label="إظهار كلمة المرور الجديدة"
+                    >
+                      <span class="eye-open" aria-hidden="true">👁️</span>
+                      <span class="eye-closed hidden" aria-hidden="true">🙈</span>
+                    </button>
+                  </div>
+                  <div id="new-password-err" class="error-msg">
+                    <span role="img" aria-label="خطأ">⚠️</span> يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.
+                  </div>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" id="change-pw-btn" class="btn btn-primary">تحديث كلمة المرور</button>
+                  <button type="button" class="btn btn-outline signout-trigger">تسجيل الخروج</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- إدارة المستخدمين (للمدير فقط) -->
+            <section class="card admin-only span-2">
+              <div class="card-head">
+                <h2>👥 إدارة المستخدمين والصلاحيات</h2>
+                <button type="button" id="reload-users-btn" class="btn btn-outline btn-sm">تحديث القائمة</button>
+              </div>
+              <p class="muted-sm">
+                لإضافة مستخدم جديد بأمان على الخطة المجانية، أنشئ حسابه من لوحة تحكم <strong>Supabase → Authentication → Users → Add user</strong>، وسيظهر هنا فوراً لتحديد دوره (مدير أو مساعد) أو إيقاف حسابه.
+              </p>
+              <div id="users-list" class="item-list"></div>
+            </section>
+
+            <!-- النسخ الاحتياطي (للمدير فقط) -->
+            <section class="card admin-only span-2">
+              <h2>💾 النسخ الاحتياطي والاستعادة</h2>
+              <p class="muted-sm">
+                بياناتك محفوظة تلقائياً في سحابة Supabase، ويمكنك أيضاً تصدير نسخة JSON احتياطية كاملة في أي وقت.
+              </p>
+              <div class="btn-row wrap">
+                <button type="button" id="backup-export-btn" class="btn btn-soft">⬇️ تصدير نسخة احتياطية (JSON)</button>
+                <button type="button" id="backup-import-btn" class="btn btn-outline">⬆️ استيراد مواد من JSON</button>
+                <input type="file" id="backup-file-input" accept=".json,application/json" class="visually-hidden">
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- الشريط السفلي للهواتف -->
+    <nav class="bottom-nav no-print" aria-label="التنقل السفلي">
+      <button type="button" class="bnav-btn active" data-nav="home" aria-current="page">
+        <span class="bnav-ico" aria-hidden="true">🏠</span><span>الرئيسية</span>
+      </button>
+      <button type="button" class="bnav-btn" data-nav="items">
+        <span class="bnav-ico" aria-hidden="true">📦</span><span>المواد</span>
+      </button>
+      <button type="button" class="bnav-btn admin-only" data-nav="in">
+        <span class="bnav-ico" aria-hidden="true">📥</span><span>وارد</span>
+      </button>
+      <button type="button" class="bnav-btn" data-nav="out">
+        <span class="bnav-ico" aria-hidden="true">📤</span><span>صادر</span>
+      </button>
+      <button type="button" class="bnav-btn" data-nav="reports">
+        <span class="bnav-ico" aria-hidden="true">📊</span><span>تقارير</span>
+      </button>
+      <button type="button" class="bnav-btn" data-nav="admin">
+        <span class="bnav-ico" aria-hidden="true">⚙️</span><span>إعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============ النوافذ المنبثقة الأصلية (<dialog>) ============ -->
+
+  <!-- نافذة إضافة / تعديل مادة -->
+  <dialog id="item-dialog" closedby="any" aria-labelledby="item-dialog-title">
+    <div class="dialog-header">
+      <h1 id="item-dialog-title">إضافة مادة جديدة</h1>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="item-dialog" aria-label="إغلاق">✕</button>
+    </div>
+    <form id="item-form" class="stack" novalidate>
+      <input type="hidden" id="item-id" name="id">
+
+      <div class="field">
+        <label for="item-name">اسم المادة <span aria-hidden="true">*</span></label>
+        <input type="text" id="item-name" name="name" maxlength="120" required autofocus placeholder="مثال: زيت نباتي" data-error="item-name-err">
+        <div id="item-name-err" class="error-msg">
+          <span role="img" aria-label="خطأ">⚠️</span> يرجى إدخال اسم المادة.
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="item-category">الفئة <span aria-hidden="true">*</span></label>
+          <select id="item-category" name="category" required>
+            <option value="حبوب وبقوليات">حبوب وبقوليات</option>
+            <option value="زيوت ودهون">زيوت ودهون</option>
+            <option value="دقيق ومخبوزات">دقيق ومخبوزات</option>
+            <option value="سكريات ومشروبات">سكريات ومشروبات</option>
+            <option value="معلبات">معلبات</option>
+            <option value="توابل وبهارات">توابل وبهارات</option>
+            <option value="ألبان وأجبان">ألبان وأجبان</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="item-unit">الوحدة <span aria-hidden="true">*</span></label>
+          <select id="item-unit" name="unit" required>
+            <option value="كغ">كغ</option>
+            <option value="لتر">لتر</option>
+            <option value="قطعة">قطعة</option>
+            <option value="صندوق">صندوق</option>
+            <option value="علبة">علبة</option>
+            <option value="كيس">كيس</option>
+            <option value="عبوة">عبوة</option>
+            <option value="طن">طن</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="item-min">الحد الأدنى للتنبيه</label>
+        <span id="item-min-hint" class="hint">يظهر تنبيه عند وصول المخزون لهذا الرقم أو أقل.</span>
+        <input type="number" id="item-min" name="min_stock" min="0" step="0.01" inputmode="decimal" value="10" aria-describedby="item-min-hint" required>
+      </div>
+
+      <div class="field">
+        <label for="item-notes">ملاحظات (اختياري)</label>
+        <input type="text" id="item-notes" name="notes" maxlength="500" placeholder="موقع التخزين أو تفاصيل العبوة">
+      </div>
+
+      <div class="dialog-actions">
+        <button type="submit" id="item-save-btn" class="btn btn-primary">💾 حفظ</button>
+        <button type="button" class="btn btn-outline" data-close-dialog="item-dialog">إلغاء</button>
+        <button type="button" id="item-delete-btn" class="btn btn-danger hidden">🗑️ حذف المادة</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- نافذة تفاصيل وسجل المادة -->
+  <dialog id="ledger-dialog" closedby="any" aria-labelledby="ledger-dialog-title">
+    <div class="dialog-header">
+      <h1 id="ledger-dialog-title">سجل حركة المادة</h1>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="ledger-dialog" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="ledger-summary" class="ledger-summary"></div>
+    <div id="ledger-list" class="item-list"></div>
+  </dialog>
+
+  <!-- نافذة تأكيد الإجراءات الحساسة -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title">
+    <h1 id="confirm-dialog-title">تأكيد الإجراء</h1>
+    <p id="confirm-dialog-msg" class="dialog-body-text"></p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" class="btn btn-outline" autofocus>إلغاء</button>
+      <button value="confirm" id="confirm-dialog-ok" class="btn btn-danger">تأكيد</button>
+    </form>
+  </dialog>
+
+  <!-- نافذة استعادة كلمة المرور -->
+  <dialog id="reset-pw-dialog" closedby="any" aria-labelledby="reset-pw-title">
+    <div class="dialog-header">
+      <h1 id="reset-pw-title">استعادة كلمة المرور</h1>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="reset-pw-dialog" aria-label="إغلاق">✕</button>
+    </div>
+    <p class="dialog-body-text">أدخل بريدك الإلكتروني وسنرسل لك رابطاً آمناً لإعادة تعيين كلمة المرور.</p>
+    <form id="reset-pw-form" class="stack" novalidate>
+      <div class="field">
+        <label for="reset-email">البريد الإلكتروني <span aria-hidden="true">*</span></label>
+        <input type="email" id="reset-email" name="email" autocomplete="email" spellcheck="false" required autofocus placeholder="name@example.com">
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" id="reset-pw-submit" class="btn btn-primary">إرسال رابط الاستعادة</button>
+        <button type="button" class="btn btn-outline" data-close-dialog="reset-pw-dialog">إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- حاوية الإشعارات (Popover API + Live Region) -->
+  <div id="toast-region" class="toast-region" role="region" aria-label="الإشعارات"></div>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
