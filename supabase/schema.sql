@@ -600,6 +600,48 @@ begin
 end;
 $$;
 
+-- Resolve a username to the internal auth email for sign-in (works for both existing & new users)
+create or replace function public.resolve_login_email(p_username text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_clean text;
+  v_email text;
+begin
+  v_clean := lower(trim(coalesce(p_username, '')));
+  if v_clean = '' then
+    return null;
+  end if;
+
+  -- 1. Match by profiles.username (case-insensitive)
+  select u.email into v_email
+  from public.profiles p
+  join auth.users u on u.id = p.id
+  where lower(trim(p.username)) = v_clean
+  limit 1;
+
+  if v_email is not null then
+    return v_email;
+  end if;
+
+  -- 2. If the user entered a full email directly
+  if position('@' in v_clean) > 0 then
+    return v_clean;
+  end if;
+
+  -- 3. Fallback: match by email prefix in auth.users
+  select u.email into v_email
+  from auth.users u
+  where lower(split_part(coalesce(u.email, ''), '@', 1)) = v_clean
+  limit 1;
+
+  return coalesce(v_email, v_clean || '@tamween.local');
+end;
+$$;
+
 -- Admin: create a new user account using username + password
 create or replace function public.admin_create_user(
   p_username text,
@@ -758,6 +800,9 @@ grant execute on function public.get_period_report(timestamptz, timestamptz, tex
 
 revoke all on function public.seed_default_items() from public;
 grant execute on function public.seed_default_items() to authenticated;
+
+revoke all on function public.resolve_login_email(text) from public;
+grant execute on function public.resolve_login_email(text) to anon, authenticated;
 
 revoke all on function public.admin_create_user(text, text, text, text) from public;
 grant execute on function public.admin_create_user(text, text, text, text) to authenticated;

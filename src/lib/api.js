@@ -45,7 +45,19 @@ const SupabaseService = {
   },
 
   async signIn(username, password) {
-    const email = usernameToAuthEmail(username);
+    const clean = String(username || '').trim().toLowerCase();
+    let email = usernameToAuthEmail(clean);
+
+    // Resolve the actual internal auth email for this username (supports existing accounts too)
+    if (clean && !clean.includes('@')) {
+      const { data: resolved, error: resolveErr } = await supabase.rpc('resolve_login_email', {
+        p_username: clean,
+      });
+      if (!resolveErr && typeof resolved === 'string' && resolved.includes('@')) {
+        email = resolved;
+      }
+    }
+
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new Error(translateAuthError(error));
     return this.getSessionAndProfile();

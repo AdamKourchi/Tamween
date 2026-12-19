@@ -1332,7 +1332,7 @@ textarea:focus-visible {
 
 dialog {
   padding: 1.4rem;
-  inline-size: min(480px, calc(100vw - 1.5rem));
+  inline-size: min(520px, calc(100vw - 1.5rem));
   max-block-size: 88dvh;
   overflow-y: auto;
   border: 1px solid var(--border);

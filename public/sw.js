@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tamween-app-v1';
+const CACHE_NAME = 'tamween-app-v3';
 const CORE_ASSETS = [
   '/',
   '/index.html',

@@ -173,16 +173,16 @@ function navigate(page, preselect = null) {
   if (page === 'home') renderHome();
   if (page === 'items') renderItems();
   if (page === 'in') {
-    populateItemSelect('in-item', preselect?.itemId);
-    document.getElementById('in-date').value = toLocalDatetimeInput();
-    updateInPreview();
     renderTxHistory('in-history-list', 'in', document.getElementById('in-history-search').value);
+    if (preselect?.itemId || preselect?.openModal) {
+      openInDialog(preselect.itemId || null);
+    }
   }
   if (page === 'out') {
-    populateItemSelect('out-item', preselect?.itemId);
-    document.getElementById('out-date').value = toLocalDatetimeInput();
-    updateOutPreview();
     renderTxHistory('out-history-list', 'out', document.getElementById('out-history-search').value);
+    if (preselect?.itemId || preselect?.openModal) {
+      openOutDialog(preselect.itemId || null);
+    }
   }
   if (page === 'reports') {
     populateCategorySelects();
@@ -535,6 +535,29 @@ function populatePartyDatalists() {
   };
   fill('suppliers-datalist', suppliers);
   fill('destinations-datalist', dests);
+}
+
+function openInDialog(preselectItemId = null) {
+  if (!isAdmin()) return;
+  const dialog = document.getElementById('in-dialog');
+  const form = document.getElementById('in-form');
+  form.reset();
+  resetFormValidation(form);
+  populateItemSelect('in-item', preselectItemId);
+  document.getElementById('in-date').value = toLocalDatetimeInput();
+  updateInPreview();
+  dialog.showModal();
+}
+
+function openOutDialog(preselectItemId = null) {
+  const dialog = document.getElementById('out-dialog');
+  const form = document.getElementById('out-form');
+  form.reset();
+  resetFormValidation(form);
+  populateItemSelect('out-item', preselectItemId);
+  document.getElementById('out-date').value = toLocalDatetimeInput();
+  updateOutPreview();
+  dialog.showModal();
 }
 
 function updateInPreview() {
@@ -980,7 +1003,14 @@ function bindEvents() {
     btn.addEventListener('click', () => navigate(btn.dataset.nav));
   });
   document.querySelectorAll('[data-quick-nav]').forEach((btn) => {
-    btn.addEventListener('click', () => navigate(btn.dataset.quickNav));
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.quickNav;
+      if (target === 'in' || target === 'out') {
+        navigate(target, { openModal: true });
+      } else {
+        navigate(target);
+      }
+    });
   });
 
   // Refresh & Sign out
@@ -1079,7 +1109,8 @@ function bindEvents() {
     }
   });
 
-  // Incoming form
+  // Incoming modal & form
+  document.getElementById('open-in-dialog-btn').addEventListener('click', () => openInDialog());
   document.getElementById('in-item').addEventListener('change', updateInPreview);
   document.getElementById('in-history-search').addEventListener('input', (e) => {
     renderTxHistory('in-history-list', 'in', e.target.value);
@@ -1103,14 +1134,11 @@ function bindEvents() {
         note: document.getElementById('in-note').value,
         occurred_at: dateVal ? new Date(dateVal).toISOString() : new Date().toISOString(),
       });
-      const selectedItem = document.getElementById('in-item').value;
       form.reset();
       resetFormValidation(form);
-      document.getElementById('in-date').value = toLocalDatetimeInput();
+      document.getElementById('in-dialog').close();
       showToast('تم تسجيل الوارد وتحديث الرصيد.', 'success');
       await refreshAllData({ silent: true });
-      populateItemSelect('in-item', selectedItem);
-      updateInPreview();
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -1118,7 +1146,8 @@ function bindEvents() {
     }
   });
 
-  // Outgoing form
+  // Outgoing modal & form
+  document.getElementById('open-out-dialog-btn').addEventListener('click', () => openOutDialog());
   document.getElementById('out-item').addEventListener('change', updateOutPreview);
   document.getElementById('out-qty').addEventListener('input', updateOutPreview);
   document.getElementById('out-history-search').addEventListener('input', (e) => {
@@ -1143,14 +1172,11 @@ function bindEvents() {
         note: document.getElementById('out-note').value,
         occurred_at: dateVal ? new Date(dateVal).toISOString() : new Date().toISOString(),
       });
-      const selectedItem = document.getElementById('out-item').value;
       form.reset();
       resetFormValidation(form);
-      document.getElementById('out-date').value = toLocalDatetimeInput();
+      document.getElementById('out-dialog').close();
       showToast('تم تسجيل الصادر وتحديث الرصيد.', 'success');
       await refreshAllData({ silent: true });
-      populateItemSelect('out-item', selectedItem);
-      updateOutPreview();
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
