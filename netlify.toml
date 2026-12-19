@@ -30,13 +30,19 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
-# Always revalidate HTML entry & theme initializer
+# Always revalidate HTML entry, service worker, and web manifest
 [[headers]]
   for = "/index.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
-  for = "/theme-init.js"
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
   [headers.values]
     Cache-Control = "public, max-age=3600, must-revalidate"
+    Content-Type = "application/manifest+json; charset=utf-8"

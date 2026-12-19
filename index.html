@@ -3,11 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <script src="/theme-init.js"></script>
+  <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#15803d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="التموين">
   <meta name="description" content="نظام حديث وآمن لإدارة التموين الغذائي، ضبط الصادر والوارد، تنبيهات المخزون والتقارير.">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <title>تسجيل الدخول | إدارة التموين الغذائي</title>
 </head>
 <body>
@@ -30,37 +35,35 @@
       </div>
 
       <div id="setup-notice" class="banner banner-info hidden" role="status">
-        <strong>وضع المعاينة المحلية:</strong> لم يتم ضبط متغيرات Supabase بعد (`VITE_SUPABASE_URL` و `VITE_SUPABASE_ANON_KEY`). يمكنك تجربة النظام محلياً أو ربطه بـ Supabase مجاناً.
+        <strong>وضع المعاينة المحلية:</strong> النظام يعمل حالياً بالبيانات التجريبية المحلية.
       </div>
 
       <div id="auth-error" class="banner banner-danger hidden" role="alert"></div>
 
       <form id="login-form" class="stack" novalidate aria-labelledby="auth-heading">
         <div class="field">
-          <label for="login-email">البريد الإلكتروني <span aria-hidden="true">*</span></label>
+          <label for="login-username">اسم المستخدم <span aria-hidden="true">*</span></label>
           <input
-            type="email"
-            id="login-email"
-            name="email"
+            type="text"
+            id="login-username"
+            name="username"
             autocomplete="username"
             spellcheck="false"
             autocorrect="off"
             autocapitalize="none"
             enterkeyhint="next"
+            minlength="3"
             required
-            placeholder="name@example.com"
-            data-error="login-email-err"
+            placeholder="أدخل اسم المستخدم"
+            data-error="login-username-err"
           >
-          <div id="login-email-err" class="error-msg">
-            <span role="img" aria-label="خطأ">⚠️</span> يرجى إدخال بريد إلكتروني صالح.
+          <div id="login-username-err" class="error-msg">
+            <span role="img" aria-label="خطأ">⚠️</span> يرجى إدخال اسم مستخدم صالح (3 أحرف على الأقل).
           </div>
         </div>
 
         <div class="field">
-          <div class="label-row">
-            <label for="login-password">كلمة المرور <span aria-hidden="true">*</span></label>
-            <button type="button" id="forgot-password-btn" class="link-btn">نسيت كلمة المرور؟</button>
-          </div>
+          <label for="login-password">كلمة المرور <span aria-hidden="true">*</span></label>
           <div class="password-wrap">
             <input
               type="password"
@@ -80,8 +83,16 @@
               aria-pressed="false"
               aria-label="إظهار كلمة المرور"
             >
-              <span class="eye-open" aria-hidden="true">👁️</span>
-              <span class="eye-closed hidden" aria-hidden="true">🙈</span>
+              <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg class="eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+                <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/>
+                <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+                <path d="m2 2 20 20"/>
+              </svg>
             </button>
           </div>
           <div id="login-password-err" class="error-msg">
@@ -92,8 +103,20 @@
         <button type="submit" id="login-submit" class="btn btn-primary btn-lg">تسجيل الدخول</button>
       </form>
 
+      <div id="pwa-install-box" class="pwa-install-box hidden">
+        <button type="button" id="pwa-install-btn" class="btn btn-install btn-lg">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>تثبيت التطبيق على الجهاز</span>
+        </button>
+        <p class="pwa-install-hint">وصول سريع من الشاشة الرئيسية كالتطبيقات المثبتة</p>
+      </div>
+
       <div id="demo-login-box" class="demo-box hidden">
-        <p class="muted-sm">جرّب التطبيق مباشرةً بدون إعداد قاعدة بيانات:</p>
+        <p class="muted-sm">جرّب التطبيق مباشرةً بالوضع التجريبي:</p>
         <div class="btn-row">
           <button type="button" id="demo-admin-btn" class="btn btn-soft">دخول تجريبي (مدير)</button>
           <button type="button" id="demo-assistant-btn" class="btn btn-outline">دخول تجريبي (مساعد)</button>
@@ -101,7 +124,7 @@
       </div>
 
       <p class="auth-footnote">
-        محمي بالمصادقة وصلاحيات قاعدة البيانات (RLS) • يعمل مجاناً على Netlify و Supabase
+        نظام آمن محمي بالمصادقة وإدارة الصلاحيات
       </p>
     </div>
   </section>
@@ -126,7 +149,7 @@
         </div>
         <div>
           <div class="sidebar-title">التموين الغذائي</div>
-          <div id="sidebar-mode-badge" class="sidebar-sub">سحابي • Supabase</div>
+          <div id="sidebar-mode-badge" class="sidebar-sub">إدارة المخزون</div>
         </div>
       </div>
 
@@ -489,29 +512,8 @@
         <!-- ========== 6. الإعدادات والإدارة ========== -->
         <section id="view-admin" class="view hidden" aria-label="الإعدادات والإدارة">
           <div class="settings-grid">
-            <!-- المظهر -->
-            <section class="card">
-              <h2>🎨 مظهر التطبيق</h2>
-              <p class="muted-sm">يتبع التطبيق تفضيل جهازك تلقائياً، ويمكنك اختيار مظهر ثابت هنا.</p>
-              <fieldset class="theme-fieldset">
-                <legend class="visually-hidden">اختيار السمة</legend>
-                <label class="radio-card">
-                  <input type="radio" name="theme-mode" value="system">
-                  <span id="theme-system-label">تلقائي (النظام)</span>
-                </label>
-                <label class="radio-card">
-                  <input type="radio" name="theme-mode" value="light">
-                  <span>☀️ فاتح</span>
-                </label>
-                <label class="radio-card">
-                  <input type="radio" name="theme-mode" value="dark">
-                  <span>🌙 داكن</span>
-                </label>
-              </fieldset>
-            </section>
-
             <!-- أمان الحساب -->
-            <section class="card">
+            <section class="card span-2">
               <h2 id="account-form-title">🔐 حسابي والأمان</h2>
               <form id="profile-name-form" class="stack-sm" aria-labelledby="account-form-title">
                 <div class="field">
@@ -548,8 +550,16 @@
                       aria-pressed="false"
                       aria-label="إظهار كلمة المرور الجديدة"
                     >
-                      <span class="eye-open" aria-hidden="true">👁️</span>
-                      <span class="eye-closed hidden" aria-hidden="true">🙈</span>
+                      <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                      <svg class="eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+                        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/>
+                        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+                        <path d="m2 2 20 20"/>
+                      </svg>
                     </button>
                   </div>
                   <div id="new-password-err" class="error-msg">
@@ -567,10 +577,13 @@
             <section class="card admin-only span-2">
               <div class="card-head">
                 <h2>👥 إدارة المستخدمين والصلاحيات</h2>
-                <button type="button" id="reload-users-btn" class="btn btn-outline btn-sm">تحديث القائمة</button>
+                <div class="btn-row">
+                  <button type="button" id="add-user-btn" class="btn btn-primary btn-sm">➕ إضافة مستخدم</button>
+                  <button type="button" id="reload-users-btn" class="btn btn-outline btn-sm">تحديث القائمة</button>
+                </div>
               </div>
               <p class="muted-sm">
-                لإضافة مستخدم جديد بأمان على الخطة المجانية، أنشئ حسابه من لوحة تحكم <strong>Supabase → Authentication → Users → Add user</strong>، وسيظهر هنا فوراً لتحديد دوره (مدير أو مساعد) أو إيقاف حسابه.
+                يمكنك إنشاء حسابات جديدة للمستخدمين وتحديد صلاحياتهم (مدير أو مساعد)، أو تعديل أدوارهم، أو إيقاف وحذف الحسابات.
               </p>
               <div id="users-list" class="item-list"></div>
             </section>
@@ -579,7 +592,7 @@
             <section class="card admin-only span-2">
               <h2>💾 النسخ الاحتياطي والاستعادة</h2>
               <p class="muted-sm">
-                بياناتك محفوظة تلقائياً في سحابة Supabase، ويمكنك أيضاً تصدير نسخة JSON احتياطية كاملة في أي وقت.
+                بياناتك محفوظة تلقائياً بشكل آمن، ويمكنك أيضاً تصدير نسخة JSON احتياطية كاملة في أي وقت.
               </p>
               <div class="btn-row wrap">
                 <button type="button" id="backup-export-btn" class="btn btn-soft">⬇️ تصدير نسخة احتياطية (JSON)</button>
@@ -702,27 +715,134 @@
     </form>
   </dialog>
 
-  <!-- نافذة استعادة كلمة المرور -->
-  <dialog id="reset-pw-dialog" closedby="any" aria-labelledby="reset-pw-title">
+  <!-- نافذة إضافة مستخدم جديد (للمدير فقط) -->
+  <dialog id="user-dialog" closedby="any" aria-labelledby="user-dialog-title">
     <div class="dialog-header">
-      <h1 id="reset-pw-title">استعادة كلمة المرور</h1>
-      <button type="button" class="icon-btn dialog-close" data-close-dialog="reset-pw-dialog" aria-label="إغلاق">✕</button>
+      <h1 id="user-dialog-title">➕ إضافة مستخدم جديد</h1>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="user-dialog" aria-label="إغلاق">✕</button>
     </div>
-    <p class="dialog-body-text">أدخل بريدك الإلكتروني وسنرسل لك رابطاً آمناً لإعادة تعيين كلمة المرور.</p>
-    <form id="reset-pw-form" class="stack" novalidate>
+    <div id="user-dialog-error" class="banner banner-danger hidden" role="alert"></div>
+    <form id="user-form" class="stack" novalidate>
       <div class="field">
-        <label for="reset-email">البريد الإلكتروني <span aria-hidden="true">*</span></label>
-        <input type="email" id="reset-email" name="email" autocomplete="email" spellcheck="false" required autofocus placeholder="name@example.com">
+        <label for="user-fullname">الاسم الكامل <span aria-hidden="true">*</span></label>
+        <input
+          type="text"
+          id="user-fullname"
+          name="full_name"
+          maxlength="80"
+          required
+          autofocus
+          placeholder="مثال: أحمد محمد"
+          data-error="user-fullname-err"
+        >
+        <div id="user-fullname-err" class="error-msg">
+          <span role="img" aria-label="خطأ">⚠️</span> يرجى إدخال اسم المستخدم الكامل.
+        </div>
       </div>
+
+      <div class="field">
+        <label for="user-username">اسم المستخدم (لتسجيل الدخول) <span aria-hidden="true">*</span></label>
+        <span id="user-username-hint" class="hint">3 إلى 32 حرفاً (أحرف إنجليزية، أرقام، أو . _ - فقط).</span>
+        <input
+          type="text"
+          id="user-username"
+          name="username"
+          pattern="[A-Za-z0-9._-]{3,32}"
+          minlength="3"
+          maxlength="32"
+          spellcheck="false"
+          autocorrect="off"
+          autocapitalize="none"
+          autocomplete="off"
+          required
+          aria-describedby="user-username-hint"
+          placeholder="مثال: ahmad_01"
+          data-error="user-username-err"
+        >
+        <div id="user-username-err" class="error-msg">
+          <span role="img" aria-label="خطأ">⚠️</span> أدخل اسم مستخدم صالحاً (3-32 حرفاً إنجليزياً أو أرقاماً).
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="user-password">كلمة المرور <span aria-hidden="true">*</span></label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="user-password"
+            name="password"
+            autocomplete="new-password"
+            minlength="6"
+            required
+            placeholder="6 أحرف على الأقل"
+            data-error="user-password-err"
+          >
+          <button
+            type="button"
+            class="icon-toggle"
+            data-toggle-password="user-password"
+            aria-pressed="false"
+            aria-label="إظهار كلمة المرور"
+          >
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg class="eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+              <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/>
+              <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+              <path d="m2 2 20 20"/>
+            </svg>
+          </button>
+        </div>
+        <div id="user-password-err" class="error-msg">
+          <span role="img" aria-label="خطأ">⚠️</span> يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="user-role">الصلاحية <span aria-hidden="true">*</span></label>
+        <select id="user-role" name="role" required>
+          <option value="assistant">مساعد (صرف واستعراض المخزون)</option>
+          <option value="admin">مدير (كامل الصلاحيات)</option>
+        </select>
+      </div>
+
       <div class="dialog-actions">
-        <button type="submit" id="reset-pw-submit" class="btn btn-primary">إرسال رابط الاستعادة</button>
-        <button type="button" class="btn btn-outline" data-close-dialog="reset-pw-dialog">إلغاء</button>
+        <button type="submit" id="user-save-btn" class="btn btn-primary">💾 إنشاء المستخدم</button>
+        <button type="button" class="btn btn-outline" data-close-dialog="user-dialog">إلغاء</button>
       </div>
     </form>
   </dialog>
 
-  <!-- حاوية الإشعارات (Popover API + Live Region) -->
-  <div id="toast-region" class="toast-region" role="region" aria-label="الإشعارات"></div>
+  <!-- نافذة إرشادات تثبيت التطبيق -->
+  <dialog id="pwa-install-dialog" closedby="any" aria-labelledby="pwa-install-title">
+    <div class="dialog-header">
+      <h1 id="pwa-install-title">تثبيت التطبيق على جهازك</h1>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="pwa-install-dialog" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="pwa-steps-ios" class="stack-sm hidden">
+      <p class="dialog-body-text">لتثبيت التطبيق على أجهزة iPhone أو iPad:</p>
+      <ol class="install-steps">
+        <li>اضغط على زر <strong>المشاركة</strong> في شريط متصفح Safari بالأسفل.</li>
+        <li>مرّر للأسفل واختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.</li>
+        <li>اضغط على <strong>إضافة</strong> في الأعلى.</li>
+      </ol>
+    </div>
+    <div id="pwa-steps-generic" class="stack-sm">
+      <p class="dialog-body-text">لتثبيت التطبيق من متصفحك الحالي:</p>
+      <ol class="install-steps">
+        <li>افتح قائمة المتصفح (⋮ أو أيقونة التثبيت في شريط العنوان).</li>
+        <li>اختر <strong>تثبيت التطبيق</strong> أو <strong>إضافة إلى الشاشة الرئيسية</strong>.</li>
+        <li>أكّد التثبيت ليظهر التطبيق مباشرةً على جهازك.</li>
+      </ol>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" data-close-dialog="pwa-install-dialog">حسناً</button>
+    </div>
+  </dialog>
+
   <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 
   <script type="module" src="/src/main.js"></script>

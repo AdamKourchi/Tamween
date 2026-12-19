@@ -16,16 +16,22 @@ create extension if not exists pgcrypto;
 -- 1. TABLES
 -- ============================================================================
 
--- User profiles & roles (linked 1-to-1 with auth.users)
+-- User profiles & roles (linked 1-to-1 with auth.users, username-based auth)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  email text,
+  username text,
   full_name text not null default 'مستخدم',
   role text not null default 'assistant' check (role in ('admin', 'assistant')),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists username text;
+
+create unique index if not exists idx_profiles_username_lower
+  on public.profiles (lower(trim(username)))
+  where username is not null;
 
 -- Food supply catalog
 create table if not exists public.items (
@@ -144,27 +150,43 @@ set search_path = public
 as $$
 declare
   v_is_first boolean;
+  v_username text;
   v_name text;
+  v_role text;
 begin
   perform pg_advisory_xact_lock(928374651);
   select not exists (select 1 from public.profiles) into v_is_first;
 
+  v_username := lower(trim(coalesce(
+    nullif(new.raw_user_meta_data ->> 'username', ''),
+    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    'user_' || left(new.id::text, 8)
+  )));
+
   v_name := coalesce(
     nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
-    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    v_username,
     'مستخدم'
   );
 
-  insert into public.profiles (id, email, full_name, role, is_active)
+  v_role := case
+    when v_is_first then 'admin'
+    when (new.raw_user_meta_data ->> 'role') in ('admin', 'assistant') then new.raw_user_meta_data ->> 'role'
+    else 'assistant'
+  end;
+
+  insert into public.profiles (id, username, full_name, role, is_active)
   values (
     new.id,
-    new.email,
+    left(v_username, 32),
     left(v_name, 80),
-    case when v_is_first then 'admin' else 'assistant' end,
+    v_role,
     true
   )
   on conflict (id) do update
-    set email = excluded.email;
+    set username = coalesce(excluded.username, public.profiles.username),
+        full_name = excluded.full_name,
+        role = excluded.role;
 
   return new;
 end;
@@ -578,6 +600,152 @@ begin
 end;
 $$;
 
+-- Admin: create a new user account using username + password
+create or replace function public.admin_create_user(
+  p_username text,
+  p_password text,
+  p_full_name text default '',
+  p_role text default 'assistant'
+)
+returns public.profiles
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_username text;
+  v_email text;
+  v_full_name text;
+  v_user_id uuid;
+  v_now timestamptz := now();
+  v_profile public.profiles%rowtype;
+begin
+  if not public.is_admin() then
+    raise exception 'إنشاء المستخدمين متاح للمدير فقط';
+  end if;
+
+  v_username := lower(trim(coalesce(p_username, '')));
+  if v_username !~ '^[a-z0-9._-]{3,32}$' then
+    raise exception 'اسم المستخدم يجب أن يكون بين 3 و32 حرفاً (أحرف إنجليزية، أرقام، أو . _ - فقط)';
+  end if;
+
+  if p_password is null or char_length(p_password) < 6 then
+    raise exception 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل';
+  end if;
+
+  if p_role not in ('admin', 'assistant') then
+    raise exception 'الدور المحدد غير صالح';
+  end if;
+
+  v_email := v_username || '@tamween.local';
+  v_full_name := left(coalesce(nullif(trim(p_full_name), ''), v_username), 80);
+
+  if exists (select 1 from public.profiles where lower(trim(username)) = v_username)
+     or exists (select 1 from auth.users where lower(email) = v_email) then
+    raise exception 'اسم المستخدم مستخدم مسبقاً';
+  end if;
+
+  v_user_id := gen_random_uuid();
+
+  insert into auth.users (
+    instance_id,
+    id,
+    aud,
+    role,
+    email,
+    encrypted_password,
+    email_confirmed_at,
+    raw_app_meta_data,
+    raw_user_meta_data,
+    created_at,
+    updated_at,
+    confirmation_token,
+    email_change,
+    email_change_token_new,
+    recovery_token
+  ) values (
+    '00000000-0000-0000-0000-000000000000',
+    v_user_id,
+    'authenticated',
+    'authenticated',
+    v_email,
+    crypt(p_password, gen_salt('bf')),
+    v_now,
+    jsonb_build_object('provider', 'email', 'providers', array['email']),
+    jsonb_build_object('username', v_username, 'full_name', v_full_name, 'role', p_role),
+    v_now,
+    v_now,
+    '',
+    '',
+    '',
+    ''
+  );
+
+  insert into auth.identities (
+    id,
+    user_id,
+    provider_id,
+    identity_data,
+    provider,
+    last_sign_in_at,
+    created_at,
+    updated_at
+  ) values (
+    gen_random_uuid(),
+    v_user_id,
+    v_user_id::text,
+    jsonb_build_object('sub', v_user_id::text, 'email', v_email, 'email_verified', true, 'phone_verified', false),
+    'email',
+    v_now,
+    v_now,
+    v_now
+  );
+
+  select * into v_profile from public.profiles where id = v_user_id;
+  return v_profile;
+end;
+$$;
+
+-- Admin: permanently delete a user account (preserves historical transactions)
+create or replace function public.admin_delete_user(
+  p_user_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_target public.profiles%rowtype;
+  v_other_admins int;
+begin
+  if not public.is_admin() then
+    raise exception 'حذف المستخدمين متاح للمدير فقط';
+  end if;
+
+  if p_user_id is null or p_user_id = auth.uid() then
+    raise exception 'لا يمكنك حذف حسابك الحالي';
+  end if;
+
+  select * into v_target from public.profiles where id = p_user_id;
+  if not found then
+    raise exception 'المستخدم غير موجود';
+  end if;
+
+  if v_target.role = 'admin' and v_target.is_active = true then
+    select count(*) into v_other_admins
+    from public.profiles
+    where role = 'admin' and is_active = true and id <> p_user_id;
+
+    if v_other_admins = 0 then
+      raise exception 'لا يمكن حذف آخر مدير نشط في النظام';
+    end if;
+  end if;
+
+  delete from auth.users where id = p_user_id;
+end;
+$$;
+
 -- Restrict RPC execute permissions to authenticated users only
 revoke all on function public.record_transaction(uuid, text, numeric, text, text, text, timestamptz, smallint) from public;
 grant execute on function public.record_transaction(uuid, text, numeric, text, text, text, timestamptz, smallint) to authenticated;
@@ -591,27 +759,39 @@ grant execute on function public.get_period_report(timestamptz, timestamptz, tex
 revoke all on function public.seed_default_items() from public;
 grant execute on function public.seed_default_items() to authenticated;
 
--- Backfill profiles for any auth.users created before running this script
+revoke all on function public.admin_create_user(text, text, text, text) from public;
+grant execute on function public.admin_create_user(text, text, text, text) to authenticated;
+
+revoke all on function public.admin_delete_user(uuid) from public;
+grant execute on function public.admin_delete_user(uuid) to authenticated;
+
+-- Backfill profiles and usernames for any auth.users created before running this script
 do $$
 declare
   v_has_admin boolean;
 begin
   select exists (select 1 from public.profiles where role = 'admin') into v_has_admin;
 
-  insert into public.profiles (id, email, full_name, role, is_active)
+  insert into public.profiles (id, username, full_name, role, is_active)
   select
     u.id,
-    u.email,
+    left(lower(trim(coalesce(nullif(u.raw_user_meta_data ->> 'username', ''), nullif(split_part(coalesce(u.email, ''), '@', 1), ''), 'user_' || left(u.id::text, 8)))), 32),
     left(coalesce(nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''), nullif(split_part(coalesce(u.email, ''), '@', 1), ''), 'مستخدم'), 80),
     case when (not v_has_admin and row_number() over (order by u.created_at asc) = 1) then 'admin' else 'assistant' end,
     true
   from auth.users u
   where not exists (select 1 from public.profiles p where p.id = u.id)
   on conflict (id) do nothing;
+
+  update public.profiles p
+  set username = left(lower(trim(coalesce(nullif(u.raw_user_meta_data ->> 'username', ''), nullif(split_part(coalesce(u.email, ''), '@', 1), ''), 'user_' || left(u.id::text, 8)))), 32)
+  from auth.users u
+  where p.id = u.id
+    and (p.username is null or trim(p.username) = '');
 end;
 $$;
 
 -- ============================================================================
 -- OPTIONAL: Manually promote an existing user to Admin (run separately if needed)
--- update public.profiles set role = 'admin', is_active = true where email = 'admin@example.com';
+-- update public.profiles set role = 'admin', is_active = true where username = 'admin';
 -- ============================================================================

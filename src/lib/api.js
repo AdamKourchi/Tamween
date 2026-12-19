@@ -1,11 +1,20 @@
 import { supabase, isSupabaseConfigured } from './supabase.js';
 import { DemoService } from './demo-store.js';
 
-function translateSupabaseError(err) {
+const AUTH_EMAIL_DOMAIN = 'tamween.local';
+
+function usernameToAuthEmail(identifier) {
+  const clean = String(identifier || '').trim().toLowerCase();
+  if (!clean) return '';
+  return clean.includes('@') ? clean : `${clean}@${AUTH_EMAIL_DOMAIN}`;
+}
+
+function translateAuthError(err) {
   const msg = err?.message || 'حدث خطأ غير متوقع';
-  if (/Invalid login credentials/i.test(msg)) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
-  if (/Email not confirmed/i.test(msg)) return 'يرجى تأكيد البريد الإلكتروني أولاً من لوحة Supabase أو البريد الوارد.';
+  if (/Invalid login credentials/i.test(msg)) return 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+  if (/Email not confirmed/i.test(msg)) return 'الحساب غير مفعّل بعد. يرجى مراجعة مدير النظام.';
   if (/idx_items_unique_active_name/i.test(msg)) return 'توجد مادة بهذا الاسم مسبقاً.';
+  if (/idx_profiles_username_lower/i.test(msg)) return 'اسم المستخدم مستخدم مسبقاً.';
   if (/row-level security/i.test(msg)) return 'ليس لديك صلاحية تنفيذ هذا الإجراء.';
   return msg;
 }
@@ -15,18 +24,18 @@ const SupabaseService = {
 
   async getSessionAndProfile() {
     const { data: { session }, error } = await supabase.auth.getSession();
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     if (!session?.user) return null;
 
     const { data: profile, error: pErr } = await supabase
       .from('profiles')
-      .select('id, email, full_name, role, is_active')
+      .select('id, username, full_name, role, is_active')
       .eq('id', session.user.id)
       .maybeSingle();
 
-    if (pErr) throw new Error(translateSupabaseError(pErr));
+    if (pErr) throw new Error(translateAuthError(pErr));
     if (!profile) {
-      throw new Error('لم يتم العثور على ملف المستخدم. تأكد من تشغيل ملف schema.sql في Supabase.');
+      throw new Error('لم يتم العثور على ملف المستخدم. يرجى التواصل مع مدير النظام.');
     }
     if (!profile.is_active) {
       await supabase.auth.signOut();
@@ -35,27 +44,21 @@ const SupabaseService = {
     return profile;
   },
 
-  async signIn(email, password) {
+  async signIn(username, password) {
+    const email = usernameToAuthEmail(username);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return this.getSessionAndProfile();
   },
 
   async signOut() {
     const { error } = await supabase.auth.signOut();
-    if (error) throw new Error(translateSupabaseError(error));
-  },
-
-  async resetPassword(email) {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/`,
-    });
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
   },
 
   async updatePassword(newPassword) {
     const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
   },
 
   async updateDisplayName(fullName) {
@@ -65,9 +68,9 @@ const SupabaseService = {
       .from('profiles')
       .update({ full_name: fullName.trim() })
       .eq('id', user.id)
-      .select('id, email, full_name, role, is_active')
+      .select('id, username, full_name, role, is_active')
       .single();
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return data;
   },
 
@@ -86,8 +89,8 @@ const SupabaseService = {
         .limit(250),
     ]);
 
-    if (itemsRes.error) throw new Error(translateSupabaseError(itemsRes.error));
-    if (txRes.error) throw new Error(translateSupabaseError(txRes.error));
+    if (itemsRes.error) throw new Error(translateAuthError(itemsRes.error));
+    if (txRes.error) throw new Error(translateAuthError(txRes.error));
 
     return {
       items: (itemsRes.data || []).map((i) => ({
@@ -119,7 +122,7 @@ const SupabaseService = {
         .eq('id', payload.id)
         .select()
         .single();
-      if (error) throw new Error(translateSupabaseError(error));
+      if (error) throw new Error(translateAuthError(error));
       return data;
     }
 
@@ -128,18 +131,18 @@ const SupabaseService = {
       .insert(row)
       .select()
       .single();
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return data;
   },
 
   async deleteItem(id) {
     const { error } = await supabase.from('items').delete().eq('id', id);
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
   },
 
   async seedDefaultItems() {
     const { data, error } = await supabase.rpc('seed_default_items');
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return data || 0;
   },
 
@@ -153,7 +156,7 @@ const SupabaseService = {
       p_note: (payload.note || '').trim(),
       p_occurred_at: payload.occurred_at || new Date().toISOString(),
     });
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return data;
   },
 
@@ -162,7 +165,7 @@ const SupabaseService = {
       p_tx_id: txId,
       p_reason: reason,
     });
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return data;
   },
 
@@ -173,7 +176,7 @@ const SupabaseService = {
       .eq('item_id', itemId)
       .order('occurred_at', { ascending: false })
       .limit(100);
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return (data || []).map((t) => ({
       ...t,
       qty: Number(t.qty),
@@ -187,7 +190,7 @@ const SupabaseService = {
       p_to: toIso,
       p_category: category || null,
     });
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return (data || []).map((r) => ({
       ...r,
       min_stock: Number(r.min_stock),
@@ -201,10 +204,21 @@ const SupabaseService = {
   async fetchUsers() {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, email, full_name, role, is_active, created_at')
+      .select('id, username, full_name, role, is_active, created_at')
       .order('created_at', { ascending: true });
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return data || [];
+  },
+
+  async createUser({ username, password, full_name, role }) {
+    const { data, error } = await supabase.rpc('admin_create_user', {
+      p_username: String(username || '').trim().toLowerCase(),
+      p_password: String(password || ''),
+      p_full_name: String(full_name || '').trim(),
+      p_role: role === 'admin' ? 'admin' : 'assistant',
+    });
+    if (error) throw new Error(translateAuthError(error));
+    return data;
   },
 
   async updateUserProfile(id, patch) {
@@ -212,10 +226,17 @@ const SupabaseService = {
       .from('profiles')
       .update(patch)
       .eq('id', id)
-      .select('id, email, full_name, role, is_active')
+      .select('id, username, full_name, role, is_active')
       .single();
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return data;
+  },
+
+  async deleteUser(id) {
+    const { error } = await supabase.rpc('admin_delete_user', {
+      p_user_id: id,
+    });
+    if (error) throw new Error(translateAuthError(error));
   },
 
   async exportBackup() {
@@ -223,8 +244,8 @@ const SupabaseService = {
       supabase.from('items').select('*').order('name'),
       supabase.from('transactions').select('*').order('occurred_at', { ascending: false }),
     ]);
-    if (itemsRes.error) throw new Error(translateSupabaseError(itemsRes.error));
-    if (txRes.error) throw new Error(translateSupabaseError(txRes.error));
+    if (itemsRes.error) throw new Error(translateAuthError(itemsRes.error));
+    if (txRes.error) throw new Error(translateAuthError(txRes.error));
     return {
       version: 2,
       exportedAt: new Date().toISOString(),
@@ -235,7 +256,7 @@ const SupabaseService = {
 
   async importItemsFromBackup(items) {
     const existingRes = await supabase.from('items').select('name').eq('is_archived', false);
-    if (existingRes.error) throw new Error(translateSupabaseError(existingRes.error));
+    if (existingRes.error) throw new Error(translateAuthError(existingRes.error));
     const existingNames = new Set((existingRes.data || []).map((i) => i.name.trim().toLowerCase()));
 
     const toInsert = [];
@@ -254,7 +275,7 @@ const SupabaseService = {
     if (!toInsert.length) return 0;
 
     const { error } = await supabase.from('items').insert(toInsert);
-    if (error) throw new Error(translateSupabaseError(error));
+    if (error) throw new Error(translateAuthError(error));
     return toInsert.length;
   },
 };

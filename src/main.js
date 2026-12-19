@@ -14,7 +14,7 @@ import {
   txTypeLabel,
 } from './lib/format.js';
 import { showToast } from './lib/toast.js';
-import { initThemeControls } from './lib/theme.js';
+import { initPWA } from './lib/pwa.js';
 import { initFormEnhancements, validateForm, resetFormValidation } from './lib/validation.js';
 import {
   exportReportPDF,
@@ -52,7 +52,7 @@ const findItem = (id) => state.items.find((i) => i.id === id);
    ========================================================================== */
 
 async function bootstrap() {
-  initThemeControls();
+  initPWA();
   initFormEnhancements();
   installDialogClosedByFallback();
   bindEvents();
@@ -128,7 +128,7 @@ function applyRoleVisibility() {
   document.getElementById('demo-pill').classList.toggle('hidden', !api.isDemo);
   document.getElementById('sidebar-mode-badge').textContent = api.isDemo
     ? 'معاينة محلية'
-    : 'سحابي • Supabase';
+    : 'إدارة المخزون';
 }
 
 function updateUserChrome() {
@@ -829,6 +829,18 @@ async function loadUsers() {
   }
 }
 
+function openUserDialog() {
+  if (!isAdmin()) return;
+  const dialog = document.getElementById('user-dialog');
+  const form = document.getElementById('user-form');
+  const errBox = document.getElementById('user-dialog-error');
+  form.reset();
+  resetFormValidation(form);
+  errBox.classList.add('hidden');
+  errBox.textContent = '';
+  dialog.showModal();
+}
+
 function renderUsers() {
   const host = document.getElementById('users-list');
   clear(host);
@@ -858,7 +870,7 @@ function renderUsers() {
 
     const activeBtn = el('button', {
       type: 'button',
-      class: `btn btn-sm ${u.is_active ? 'btn-danger' : 'btn-outline'}`,
+      class: 'btn btn-outline btn-sm',
       disabled: isSelf,
       onClick: async () => {
         try {
@@ -871,6 +883,29 @@ function renderUsers() {
       },
     }, u.is_active ? 'إيقاف' : 'تفعيل');
 
+    const deleteBtn = el('button', {
+      type: 'button',
+      class: 'btn btn-danger btn-sm',
+      disabled: isSelf,
+      'aria-label': `حذف المستخدم ${u.full_name}`,
+      onClick: async () => {
+        const ok = await confirmAction({
+          title: 'حذف المستخدم نهائياً',
+          message: `هل أنت متأكد من حذف حساب "${u.full_name}" (@${u.username || '—'})؟ ستبقى الحركات التاريخية المسجلة باسمه محفوظة.`,
+          confirmLabel: 'نعم، حذف المستخدم',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await api.deleteUser(u.id);
+          showToast('تم حذف المستخدم بنجاح.', 'success');
+          await loadUsers();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      },
+    }, 'حذف');
+
     host.appendChild(
       el('div', { class: 'row-card' },
         el('div', { class: 'row-main' },
@@ -880,9 +915,9 @@ function renderUsers() {
             !u.is_active ? el('span', { class: 'pill pill-out' }, 'موقوف') : null,
             isSelf ? el('span', { class: 'pill pill-warn' }, 'أنت') : null
           ),
-          el('div', { class: 'row-meta' }, u.email || '—')
+          el('div', { class: 'row-meta' }, u.username ? `@${u.username}` : '—')
         ),
-        el('div', { class: 'row-end' }, roleBtn, activeBtn)
+        el('div', { class: 'row-end' }, roleBtn, activeBtn, deleteBtn)
       )
     );
   }
@@ -906,9 +941,9 @@ function bindEvents() {
     btn.textContent = 'جارٍ تسجيل الدخول...';
 
     try {
-      const email = document.getElementById('login-email').value.trim();
+      const username = document.getElementById('login-username').value.trim();
       const password = document.getElementById('login-password').value;
-      const profile = await api.signIn(email, password);
+      const profile = await api.signIn(username, password);
       form.reset();
       resetFormValidation(form);
       await enterApp(profile);
@@ -921,7 +956,7 @@ function bindEvents() {
     }
   });
 
-  // Local preview demo buttons (only shown when Supabase env vars aren't set)
+  // Local preview demo buttons
   document.getElementById('demo-admin-btn')?.addEventListener('click', async () => {
     if (!api.isDemo) return;
     const profile = await api.signInDemo('admin');
@@ -931,29 +966,6 @@ function bindEvents() {
     if (!api.isDemo) return;
     const profile = await api.signInDemo('assistant');
     await enterApp(profile);
-  });
-
-  // Forgot password modal
-  document.getElementById('forgot-password-btn').addEventListener('click', () => {
-    const email = document.getElementById('login-email').value.trim();
-    if (email) document.getElementById('reset-email').value = email;
-    document.getElementById('reset-pw-dialog').showModal();
-  });
-
-  document.getElementById('reset-pw-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!validateForm(e.currentTarget)) return;
-    const btn = document.getElementById('reset-pw-submit');
-    btn.disabled = true;
-    try {
-      await api.resetPassword(document.getElementById('reset-email').value.trim());
-      document.getElementById('reset-pw-dialog').close();
-      showToast('تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      btn.disabled = false;
-    }
   });
 
   // Close buttons on dialogs
@@ -1219,7 +1231,36 @@ function bindEvents() {
     }
   });
 
+  document.getElementById('add-user-btn').addEventListener('click', openUserDialog);
   document.getElementById('reload-users-btn').addEventListener('click', loadUsers);
+
+  document.getElementById('user-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (!validateForm(form)) return;
+
+    const btn = document.getElementById('user-save-btn');
+    const errBox = document.getElementById('user-dialog-error');
+    errBox.classList.add('hidden');
+    btn.disabled = true;
+
+    try {
+      await api.createUser({
+        full_name: document.getElementById('user-fullname').value,
+        username: document.getElementById('user-username').value,
+        password: document.getElementById('user-password').value,
+        role: document.getElementById('user-role').value,
+      });
+      document.getElementById('user-dialog').close();
+      showToast('تم إنشاء حساب المستخدم بنجاح.', 'success');
+      await loadUsers();
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   // Backup Export & Import
   document.getElementById('backup-export-btn').addEventListener('click', async () => {

@@ -1,7 +1,14 @@
-import { el } from './dom.js';
+import { Notyf } from 'notyf';
+import 'notyf/notyf.min.css';
 
-const supportsPopover = Object.hasOwn(HTMLElement.prototype, 'popover');
-const activeToasts = [];
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function announce(text) {
   if (typeof document.ariaNotify === 'function') {
@@ -16,89 +23,56 @@ function announce(text) {
   });
 }
 
-function repositionToasts() {
-  let offset = 0;
-  for (const item of activeToasts) {
-    item.style.setProperty('--toast-offset', `${offset}px`);
-    offset += (item.offsetHeight || 52) + 8;
+let notyfInstance = null;
+
+function getNotyf() {
+  if (!notyfInstance) {
+    notyfInstance = new Notyf({
+      duration: 3600,
+      ripple: false,
+      dismissible: true,
+      position: { x: 'center', y: 'top' },
+      types: [
+        {
+          type: 'success',
+          className: 'app-toast app-toast--success',
+          background: '#15803d',
+          icon: {
+            className: 'notyf__icon--success',
+            tagName: 'i',
+          },
+        },
+        {
+          type: 'error',
+          className: 'app-toast app-toast--error',
+          background: '#b91c1c',
+          icon: {
+            className: 'notyf__icon--error',
+            tagName: 'i',
+          },
+        },
+        {
+          type: 'info',
+          className: 'app-toast app-toast--info',
+          background: '#0369a1',
+          icon: false,
+        },
+      ],
+    });
   }
+  return notyfInstance;
 }
 
 export function showToast(message, variant = 'info', durationMs = 3600) {
-  // Don't float toasts behind open modal dialogs; defer until closed
-  const openModal = document.querySelector('dialog[open]');
-  if (openModal) {
-    openModal.addEventListener('close', () => showToast(message, variant, durationMs), { once: true });
-    return;
-  }
+  const safeVariant = variant === 'success' || variant === 'error' ? variant : 'info';
+  const text = String(message ?? '');
+  if (!text) return;
 
-  const host = document.getElementById('toast-region');
-  if (!host) return;
-
-  const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const closeBtn = el('button', {
-    type: 'button',
-    class: 'toast-close',
-    'aria-label': 'إغلاق الإشعار',
-    ...(supportsPopover ? { popovertarget: id, popovertargetaction: 'hide' } : {}),
-  }, '✕');
-
-  const toastEl = el('div', {
-    id,
-    class: `toast-item is-${variant}`,
-    ...(supportsPopover ? { popover: 'manual' } : {}),
-  }, el('span', {}, message), closeBtn);
-
-  let timer = null;
-  let paused = false;
-
-  const removeToast = () => {
-    clearTimeout(timer);
-    const idx = activeToasts.indexOf(toastEl);
-    if (idx !== -1) activeToasts.splice(idx, 1);
-    if (supportsPopover && toastEl.matches(':popover-open')) {
-      try { toastEl.hidePopover(); } catch (_) { /* noop */ }
-    }
-    toastEl.remove();
-    repositionToasts();
-  };
-
-  closeBtn.addEventListener('click', () => {
-    const prevFocus = activeToasts[activeToasts.indexOf(toastEl) + 1]?.querySelector('.toast-close');
-    removeToast();
-    if (prevFocus) prevFocus.focus();
+  getNotyf().open({
+    type: safeVariant,
+    message: escapeHtml(text),
+    duration: durationMs,
   });
 
-  const scheduleDismiss = () => {
-    clearTimeout(timer);
-    if (paused) return;
-    timer = setTimeout(removeToast, durationMs);
-  };
-
-  toastEl.addEventListener('focusin', () => {
-    paused = true;
-    clearTimeout(timer);
-  });
-  toastEl.addEventListener('focusout', () => {
-    paused = false;
-    scheduleDismiss();
-  });
-  toastEl.addEventListener('pointerenter', () => {
-    paused = true;
-    clearTimeout(timer);
-  });
-  toastEl.addEventListener('pointerleave', () => {
-    paused = false;
-    scheduleDismiss();
-  });
-
-  host.appendChild(toastEl);
-  activeToasts.push(toastEl);
-
-  if (supportsPopover) {
-    toastEl.showPopover();
-  }
-  repositionToasts();
-  announce(message);
-  scheduleDismiss();
+  announce(text);
 }

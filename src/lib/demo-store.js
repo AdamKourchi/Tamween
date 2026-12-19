@@ -41,8 +41,8 @@ function defaultState() {
   ];
 
   const users = [
-    { id: 'demo-admin', email: 'admin@demo.local', full_name: 'المدير (تجريبي)', role: 'admin', is_active: true },
-    { id: 'demo-assistant', email: 'assistant@demo.local', full_name: 'المساعد (تجريبي)', role: 'assistant', is_active: true },
+    { id: 'demo-admin', username: 'admin', password: 'password123', full_name: 'المدير (تجريبي)', role: 'admin', is_active: true },
+    { id: 'demo-assistant', username: 'assistant', password: 'password123', full_name: 'المساعد (تجريبي)', role: 'assistant', is_active: true },
   ];
 
   return { items, transactions, users, sessionUserId: null };
@@ -82,8 +82,19 @@ export const DemoService = {
     return user;
   },
 
-  async signIn() {
-    throw new Error('لم يتم ربط Supabase بعد. استخدم الدخول التجريبي أدناه أو أضف مفاتيح Supabase.');
+  async signIn(username, password) {
+    const db = load();
+    const clean = String(username || '').trim().toLowerCase();
+    const user = db.users.find((u) => (u.username || '').toLowerCase() === clean);
+    if (!user || (user.password && user.password !== password)) {
+      throw new Error('اسم المستخدم أو كلمة المرور غير صحيحة. يمكنك استخدام الدخول التجريبي أدناه.');
+    }
+    if (!user.is_active) {
+      throw new Error('تم تعطيل هذا الحساب من قبل المدير.');
+    }
+    db.sessionUserId = user.id;
+    save(db);
+    return user;
   },
 
   async signOut() {
@@ -92,12 +103,12 @@ export const DemoService = {
     save(db);
   },
 
-  async resetPassword() {
-    throw new Error('استعادة كلمة المرور تعمل بعد ربط Supabase.');
-  },
-
-  async updatePassword() {
-    throw new Error('تغيير كلمة المرور يعمل بعد ربط Supabase.');
+  async updatePassword(newPassword) {
+    const db = load();
+    const user = db.users.find((u) => u.id === db.sessionUserId);
+    if (!user) throw new Error('غير مسجل الدخول');
+    user.password = newPassword;
+    save(db);
   },
 
   async updateDisplayName(fullName) {
@@ -295,16 +306,71 @@ export const DemoService = {
   },
 
   async fetchUsers() {
-    return load().users;
+    const db = load();
+    return db.users.map((u) => ({
+      id: u.id,
+      username: u.username || (u.email ? u.email.split('@')[0] : 'user'),
+      full_name: u.full_name,
+      role: u.role,
+      is_active: u.is_active,
+    }));
+  },
+
+  async createUser({ username, password, full_name, role }) {
+    const db = load();
+    const clean = String(username || '').trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,32}$/.test(clean)) {
+      throw new Error('اسم المستخدم يجب أن يكون بين 3 و32 حرفاً (أحرف إنجليزية، أرقام، أو . _ - فقط)');
+    }
+    if (!password || password.length < 6) {
+      throw new Error('يجب أن تتكون كلمة المرور من 6 أحرف على الأقل');
+    }
+    if (db.users.some((u) => (u.username || '').toLowerCase() === clean)) {
+      throw new Error('اسم المستخدم مستخدم مسبقاً');
+    }
+    const created = {
+      id: uid(),
+      username: clean,
+      password,
+      full_name: String(full_name || '').trim() || clean,
+      role: role === 'admin' ? 'admin' : 'assistant',
+      is_active: true,
+    };
+    db.users.push(created);
+    save(db);
+    return {
+      id: created.id,
+      username: created.username,
+      full_name: created.full_name,
+      role: created.role,
+      is_active: created.is_active,
+    };
   },
 
   async updateUserProfile(id, patch) {
     const db = load();
     const target = db.users.find((u) => u.id === id);
     if (!target) throw new Error('المستخدم غير موجود');
+    if (target.role === 'admin' && target.is_active && (patch.role === 'assistant' || patch.is_active === false)) {
+      const otherAdmins = db.users.filter((u) => u.role === 'admin' && u.is_active && u.id !== id).length;
+      if (otherAdmins === 0) throw new Error('لا يمكن تعطيل أو تخفيض صلاحية آخر مدير نشط في النظام');
+    }
     Object.assign(target, patch);
     save(db);
     return target;
+  },
+
+  async deleteUser(id) {
+    const db = load();
+    if (id === db.sessionUserId) throw new Error('لا يمكنك حذف حسابك الحالي');
+    const target = db.users.find((u) => u.id === id);
+    if (!target) throw new Error('المستخدم غير موجود');
+    if (target.role === 'admin' && target.is_active) {
+      const otherAdmins = db.users.filter((u) => u.role === 'admin' && u.is_active && u.id !== id).length;
+      if (otherAdmins === 0) throw new Error('لا يمكن حذف آخر مدير نشط في النظام');
+    }
+    db.users = db.users.filter((u) => u.id !== id);
+    save(db);
   },
 
   async exportBackup() {

@@ -1,172 +1,45 @@
 /* ==========================================================================
-   إدارة التموين الغذائي — Modern RTL Design System (Light & Dark Mode)
+   إدارة التموين الغذائي — Modern RTL Design System (Light Mode)
    Zero external font downloads (instant LCP, zero CLS), logical properties
    ========================================================================== */
 
 :root {
-  /* Raw light / dark token pairs */
-  --bg-light: #f4f7f5;
-  --bg-dark: #0e1411;
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --surface-2: #eef3ef;
+  --text: #122119;
+  --muted: #52665a;
+  --border: #d7e2da;
+  --border-strong: #6e8576;
 
-  --surface-light: #ffffff;
-  --surface-dark: #161f1a;
+  --brand: #15803d;
+  --brand-hover: #166534;
+  --brand-text: #ffffff;
+  --brand-soft: #dcfce7;
+  --brand-soft-text: #14532d;
 
-  --surface-2-light: #eef3ef;
-  --surface-2-dark: #1e2a23;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --danger-soft-text: #991b1b;
 
-  --text-light: #122119;
-  --text-dark: #ecf5ef;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --warn-soft-text: #92400e;
 
-  --muted-light: #52665a;
-  --muted-dark: #9cb2a4;
+  --info-soft: #e0f2fe;
+  --info-soft-text: #075985;
 
-  --border-light: #d7e2da;
-  --border-dark: #2a3a31;
-
-  --border-strong-light: #6e8576;
-  --border-strong-dark: #637d6d;
-
-  --brand-light: #15803d;
-  --brand-dark: #34d399;
-
-  --brand-hover-light: #166534;
-  --brand-hover-dark: #10b981;
-
-  --brand-text-light: #ffffff;
-  --brand-text-dark: #052e16;
-
-  --brand-soft-light: #dcfce7;
-  --brand-soft-dark: #133626;
-
-  --brand-soft-text-light: #14532d;
-  --brand-soft-text-dark: #86efac;
-
-  --danger-light: #b91c1c;
-  --danger-dark: #f87171;
-
-  --danger-soft-light: #fee2e2;
-  --danger-soft-dark: #3b1719;
-
-  --danger-soft-text-light: #991b1b;
-  --danger-soft-text-dark: #fca5a5;
-
-  --warn-light: #b45309;
-  --warn-dark: #fbbf24;
-
-  --warn-soft-light: #fef3c7;
-  --warn-soft-dark: #3a2b10;
-
-  --warn-soft-text-light: #92400e;
-  --warn-soft-text-dark: #fde68a;
-
-  --info-soft-light: #e0f2fe;
-  --info-soft-dark: #112a3d;
-
-  --info-soft-text-light: #075985;
-  --info-soft-text-dark: #7dd3fc;
-
-  --shadow-light: 0 2px 10px rgba(18, 33, 25, 0.06);
-  --shadow-dark: 0 4px 16px rgba(0, 0, 0, 0.35);
-
-  --shadow-lg-light: 0 18px 48px rgba(18, 33, 25, 0.16);
-  --shadow-lg-dark: 0 22px 54px rgba(0, 0, 0, 0.55);
-
-  /* Fallback assignments for browsers without light-dark() */
-  --bg: var(--bg-light);
-  --surface: var(--surface-light);
-  --surface-2: var(--surface-2-light);
-  --text: var(--text-light);
-  --muted: var(--muted-light);
-  --border: var(--border-light);
-  --border-strong: var(--border-strong-light);
-  --brand: var(--brand-light);
-  --brand-hover: var(--brand-hover-light);
-  --brand-text: var(--brand-text-light);
-  --brand-soft: var(--brand-soft-light);
-  --brand-soft-text: var(--brand-soft-text-light);
-  --danger: var(--danger-light);
-  --danger-soft: var(--danger-soft-light);
-  --danger-soft-text: var(--danger-soft-text-light);
-  --warn: var(--warn-light);
-  --warn-soft: var(--warn-soft-light);
-  --warn-soft-text: var(--warn-soft-text-light);
-  --info-soft: var(--info-soft-light);
-  --info-soft-text: var(--info-soft-text-light);
-  --shadow: var(--shadow-light);
-  --shadow-lg: var(--shadow-lg-light);
+  --shadow: 0 2px 10px rgba(18, 33, 25, 0.06);
+  --shadow-lg: 0 18px 48px rgba(18, 33, 25, 0.14);
 
   --radius-sm: 10px;
   --radius: 16px;
   --radius-lg: 22px;
   --font-sans: "IBM Plex Sans Arabic", "Cairo", "Tajawal", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
 
-  /* Default to system color scheme */
-  color-scheme: light dark;
-  accent-color: var(--brand);
-}
-
-/* Fallback for browsers without light-dark() */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: var(--bg-dark);
-    --surface: var(--surface-dark);
-    --surface-2: var(--surface-2-dark);
-    --text: var(--text-dark);
-    --muted: var(--muted-dark);
-    --border: var(--border-dark);
-    --border-strong: var(--border-strong-dark);
-    --brand: var(--brand-dark);
-    --brand-hover: var(--brand-hover-dark);
-    --brand-text: var(--brand-text-dark);
-    --brand-soft: var(--brand-soft-dark);
-    --brand-soft-text: var(--brand-soft-text-dark);
-    --danger: var(--danger-dark);
-    --danger-soft: var(--danger-soft-dark);
-    --danger-soft-text: var(--danger-soft-text-dark);
-    --warn: var(--warn-dark);
-    --warn-soft: var(--warn-soft-dark);
-    --warn-soft-text: var(--warn-soft-text-dark);
-    --info-soft: var(--info-soft-dark);
-    --info-soft-text: var(--info-soft-text-dark);
-    --shadow: var(--shadow-dark);
-    --shadow-lg: var(--shadow-lg-dark);
-  }
-}
-
-/* Map manual <meta name="color-scheme"> override back to :root */
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
-  color-scheme: dark;
-}
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
-}
-
-/* Modern light-dark() tokens that respond to both system & manual override */
-@supports (color: light-dark(white, black)) {
-  :root {
-    --bg: light-dark(var(--bg-light), var(--bg-dark));
-    --surface: light-dark(var(--surface-light), var(--surface-dark));
-    --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
-    --text: light-dark(var(--text-light), var(--text-dark));
-    --muted: light-dark(var(--muted-light), var(--muted-dark));
-    --border: light-dark(var(--border-light), var(--border-dark));
-    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
-    --brand: light-dark(var(--brand-light), var(--brand-dark));
-    --brand-hover: light-dark(var(--brand-hover-light), var(--brand-hover-dark));
-    --brand-text: light-dark(var(--brand-text-light), var(--brand-text-dark));
-    --brand-soft: light-dark(var(--brand-soft-light), var(--brand-soft-dark));
-    --brand-soft-text: light-dark(var(--brand-soft-text-light), var(--brand-soft-text-dark));
-    --danger: light-dark(var(--danger-light), var(--danger-dark));
-    --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
-    --danger-soft-text: light-dark(var(--danger-soft-text-light), var(--danger-soft-text-dark));
-    --warn: light-dark(var(--warn-light), var(--warn-dark));
-    --warn-soft: light-dark(var(--warn-soft-light), var(--warn-soft-dark));
-    --warn-soft-text: light-dark(var(--warn-soft-text-light), var(--warn-soft-text-dark));
-    --info-soft: light-dark(var(--info-soft-light), var(--info-soft-dark));
-    --info-soft-text: light-dark(var(--info-soft-text-light), var(--info-soft-text-dark));
-    --shadow: light-dark(rgba(18, 33, 25, 0.06), rgba(0, 0, 0, 0.35));
-    scrollbar-color: light-dark(#94a89b, #3a4f42) light-dark(#e9f0eb, #141c17);
-  }
+  accent-color: var(--brand);
+  scrollbar-color: #94a89b #e9f0eb;
 }
 
 /* ==========================================================================
@@ -291,7 +164,7 @@ button {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 2rem 1.75rem;
-  box-shadow: var(--shadow-lg-light);
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -329,6 +202,40 @@ button {
 .auth-subtitle {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.pwa-install-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  text-align: center;
+}
+
+.btn-install {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+  border: 1.5px solid var(--brand);
+}
+
+.btn-install:hover:not(:disabled) {
+  background: var(--brand);
+  color: var(--brand-text);
+}
+
+.pwa-install-hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.install-steps {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text);
+  font-size: 0.92rem;
+  line-height: 1.6;
 }
 
 .demo-box {
@@ -988,13 +895,21 @@ textarea:focus-visible {
   border: 0;
   border-radius: 8px;
   background: transparent;
+  color: var(--muted);
   display: grid;
   place-items: center;
-  font-size: 1.05rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .icon-toggle:hover {
   background: var(--surface-2);
+  color: var(--text);
+}
+
+.icon-toggle svg {
+  inline-size: 20px;
+  block-size: 20px;
+  display: block;
 }
 
 .form-row-2 {
@@ -1275,38 +1190,6 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
-   Theme Radio Selector
-   ========================================================================== */
-
-.theme-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-  gap: 0.6rem;
-}
-
-.radio-card {
-  min-block-size: 48px;
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border);
-  background: var(--surface-2);
-  cursor: pointer;
-  font-size: 0.88rem;
-}
-
-.radio-card:has(input:checked) {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand-soft-text);
-}
-
-/* ==========================================================================
    Responsive Report Table (Container Queries + Sticky Headers)
    ========================================================================== */
 
@@ -1456,7 +1339,7 @@ dialog {
   border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text);
-  box-shadow: var(--shadow-lg-light);
+  box-shadow: var(--shadow-lg);
 }
 
 dialog[open] {
@@ -1514,81 +1397,47 @@ dialog h1 {
 }
 
 /* ==========================================================================
-   Toast Notifications (Popover API + Fallback)
+   Toast Notifications (Notyf RTL Customization)
    ========================================================================== */
 
-.toast-region {
-  position: fixed;
-  inset-block-start: 1rem;
-  inset-inline: 1rem;
-  z-index: 2000;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.55rem;
+.notyf {
+  font-family: var(--font-sans);
+  padding: 1rem;
+  z-index: 9999;
 }
 
-.toast-item {
-  pointer-events: auto;
-  position: static;
-  margin: 0;
-  padding: 0.75rem 1rem;
+.notyf__toast {
   max-inline-size: min(440px, calc(100vw - 2rem));
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-lg-light);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  font-size: 0.92rem;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(18, 33, 25, 0.18);
   font-weight: 700;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  transition-behavior: allow-discrete;
+  font-size: 0.92rem;
 }
 
-.toast-item[popover] {
-  position: fixed;
-  inset-block-start: calc(1rem + var(--toast-offset, 0px));
-  inset-inline-start: 50%;
-  inset-inline-end: auto;
-  inset-block-end: auto;
-  transform: translateX(-50%);
+.notyf__wrapper {
+  padding-block: 14px;
+  padding-inline: 16px;
+  gap: 0.65rem;
 }
 
-.toast-item.is-success {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand-soft-text);
+.notyf__icon {
+  margin: 0;
+  flex-shrink: 0;
 }
 
-.toast-item.is-error {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-  color: var(--danger-soft-text);
+.notyf__message {
+  line-height: 1.5;
 }
 
-.toast-close {
-  background: transparent;
-  border: 0;
-  min-inline-size: 34px;
-  min-block-size: 34px;
-  border-radius: 8px;
-  font-weight: 800;
-  color: inherit;
+.notyf__dismiss {
+  inset-inline-end: 0;
+  inset-inline-start: auto;
+  right: auto;
 }
 
-.toast-close:hover {
-  background: rgba(127, 127, 127, 0.18);
-}
-
-@supports not selector(:popover-open) {
-  .toast-item[popover]:not(.\:popover-open) {
-    display: none;
-  }
+.notyf__toast--dismissible .notyf__wrapper {
+  padding-inline-end: 42px;
+  padding-right: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
